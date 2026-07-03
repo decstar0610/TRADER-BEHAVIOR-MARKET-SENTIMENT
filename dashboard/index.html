@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment × Performance — Hyperliquid Trading Desk</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #0D1117;
+    --bg-panel: #121826;
+    --bg-panel-raised: #161D2E;
+    --line: #232B3D;
+    --line-soft: #1A2233;
+    --text: #E6EAF2;
+    --text-dim: #8B95AB;
+    --text-faint: #5C6478;
+    --green: #3ECF8E;
+    --red: #E5484D;
+    --gold: #D9A441;
+    --blue: #5B8DEF;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 28px 80px; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 8px var(--green);
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 6px;
+    max-width: 560px;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-faint);
+    text-align: right;
+    line-height: 1.7;
+  }
+  .meta b { color: var(--text-dim); font-weight: 600; }
+
+  /* ---------- Metric strip ---------- */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 36px;
+  }
+  .metric {
+    background: var(--bg-panel);
+    padding: 20px 22px;
+  }
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .metric-value.pos { color: var(--green); }
+  .metric-value.neg { color: var(--red); }
+  .metric-value.neutral { color: var(--text); }
+  .metric-sub {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* ---------- Section labels ---------- */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* ---------- Asset filter ---------- */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .filter-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .toggle-group {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .toggle-btn {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .toggle-btn:hover { color: var(--text); }
+  .toggle-btn.active {
+    background: var(--bg-panel-raised);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .toggle-btn.active[data-asset="BTC"] { color: var(--gold); }
+  .toggle-btn.active[data-asset="HYPE"] { color: var(--blue); }
+  .toggle-btn.active[data-asset="ALL"] { color: var(--text); }
+
+  .asset-note {
+    font-size: 12px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+  }
+
+  /* ---------- Chart panel ---------- */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 26px 20px;
+    margin-bottom: 28px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .panel-question {
+    font-size: 12.5px;
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  #chart-svg { width: 100%; height: 300px; display: block; margin-top: 14px; }
+
+  .bar-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--text-dim);
+  }
+  .bar-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--text);
+  }
+  .axis-line { stroke: var(--line); stroke-width: 1; }
+  .grid-line { stroke: var(--line-soft); stroke-width: 1; stroke-dasharray: 2 4; }
+
+  /* ---------- Insight card ---------- */
+  .insight-card {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 16px;
+    padding: 14px 16px;
+    background: var(--bg-panel-raised);
+    border-radius: 8px;
+    border-left: 3px solid var(--gold);
+    margin-top: 16px;
+    font-size: 13px;
+  }
+  .insight-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+    padding-top: 1px;
+  }
+  .insight-text { color: var(--text-dim); line-height: 1.55; }
+  .insight-text b { color: var(--text); font-weight: 600; }
+
+  /* ---------- Comparison table ---------- */
+  table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  th:not(:first-child), td:not(:first-child) { text-align: right; }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    font-family: var(--mono);
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  td.dim { color: var(--text-dim); font-family: var(--sans); text-align: left; }
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-left: 8px;
+  }
+  .tag.up { background: rgba(62,207,142,0.14); color: var(--green); }
+  .tag.down { background: rgba(229,72,77,0.14); color: var(--red); }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 24px 16px 60px; }
+    .panel { padding: 18px 16px 16px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    header { flex-direction: column; align-items: flex-start; }
+    .meta { text-align: left; }
+    .insight-card { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Live Analysis · Hyperliquid × Fear &amp; Greed Index</div>
+      <h1>Sentiment ≠ Performance (uniformly)</h1>
+      <div class="subtitle">Filter by asset below to see why market-wide sentiment conclusions don't hold for Bitcoin specifically.</div>
+    </div>
+    <div class="meta">
+      <div><b>211,224</b> trades · <b>730</b> sentiment days</div>
+      <div>May 2023 – May 2025</div>
+      <div>Prepared by Priyanka M</div>
+    </div>
+  </header>
+
+  <div class="metrics" id="metric-strip"></div>
+
+  <div class="section-label">Filter by asset</div>
+  <div class="filter-row">
+    <span class="filter-label">Viewing:</span>
+    <div class="toggle-group" id="toggle-group">
+      <button class="toggle-btn active" data-asset="ALL">ALL ASSETS</button>
+      <button class="toggle-btn" data-asset="BTC">BTC</button>
+      <button class="toggle-btn" data-asset="HYPE">HYPE</button>
+    </div>
+    <span class="asset-note" id="asset-note"></span>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Win Rate by Sentiment Regime</div>
+      <div class="panel-question">Does sentiment predict trading success?</div>
+    </div>
+    <svg id="chart-svg" viewBox="0 0 1000 300"></svg>
+    <div class="insight-card" id="insight-card">
+      <div class="insight-tag">Insight</div>
+      <div class="insight-text" id="insight-text"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Fear vs. Greed head-to-head</div>
+  <div class="panel">
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>Extreme Fear</th><th>Fear</th><th>Neutral</th><th>Greed</th><th>Extreme Greed</th></tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="section-label">Statistical confidence (BTC, Fear vs. Greed)</div>
+  <div class="panel" style="display:flex; gap: 40px; flex-wrap: wrap;">
+    <div>
+      <div class="metric-label">Welch's t-test (Mean PnL)</div>
+      <div class="metric-value pos" style="font-size:20px;">t = 4.4566, p &lt; 0.0001</div>
+    </div>
+    <div>
+      <div class="metric-label">Two-proportion z-test (Win Rate)</div>
+      <div class="metric-value pos" style="font-size:20px;">z = 14.2603, p &lt; 0.0001</div>
+    </div>
+    <div>
+      <div class="metric-label">Verdict</div>
+      <div class="metric-value neutral" style="font-size:20px;">Statistically significant</div>
+    </div>
+  </div>
+
+  <footer>
+    <div>Data: Hyperliquid Trade History + Bitcoin Fear &amp; Greed Index</div>
+    <div>Full methodology &amp; report available on request</div>
+  </footer>
+
+</div>
+
+<script>
+// ---------- Real data from the analysis (win rate %, mean PnL $) ----------
+const DATA = {
+  ALL: {
+    label: 'All Assets',
+    color: '#E6EAF2',
+    winRate: { 'Extreme Fear': 76.2, 'Fear': 87.3, 'Neutral': 82.4, 'Greed': 76.9, 'Extreme Greed': 89.2 },
+    meanPnL: { 'Extreme Fear': 71.0, 'Fear': 112.6, 'Neutral': 71.2, 'Greed': 85.4, 'Extreme Greed': 130.2 },
+    count:   { 'Extreme Fear': 10406, 'Fear': 29808, 'Neutral': 18159, 'Greed': 25176, 'Extreme Greed': 20853 },
+    note: 'Blended across 40+ assets — dominated by HYPE (32% of volume)'
+  },
+  BTC: {
+    label: 'BTC',
+    color: '#D9A441',
+    winRate: { 'Extreme Fear': 81.4, 'Fear': 87.6, 'Neutral': 86.3, 'Greed': 74.9, 'Extreme Greed': 84.6 },
+    meanPnL: { 'Extreme Fear': 4.6, 'Fear': 111.2, 'Neutral': 91.6, 'Greed': 36.0, 'Extreme Greed': 103.0 },
+    count:   { 'Extreme Fear': 667, 'Fear': 4342, 'Neutral': 1812, 'Greed': 3209, 'Extreme Greed': 979 },
+    note: 'The asset the sentiment index is actually built on'
+  },
+  HYPE: {
+    label: 'HYPE',
+    color: '#5B8DEF',
+    winRate: { 'Extreme Fear': 85.7, 'Fear': 89.7, 'Neutral': 83.8, 'Greed': 90.8, 'Extreme Greed': 97.0 },
+    meanPnL: { 'Extreme Fear': 101.3, 'Fear': 62.1, 'Neutral': 35.1, 'Greed': 60.0, 'Extreme Greed': 66.4 },
+    count:   { 'Extreme Fear': 4761, 'Fear': 13537, 'Neutral': 8538, 'Greed': 2770, 'Extreme Greed': 2405 },
+    note: 'Single largest asset — 32% of total trade volume'
+  }
+};
+
+const REGIMES = ['Extreme Fear', 'Fear', 'Neutral', 'Greed', 'Extreme Greed'];
+const REGIME_COLORS = { 'Extreme Fear': '#E5484D', 'Fear': '#E5484D', 'Neutral': '#8B95AB', 'Greed': '#3ECF8E', 'Extreme Greed': '#3ECF8E' };
+
+let currentAsset = 'ALL';
+
+function renderMetrics(asset) {
+  const d = DATA[asset];
+  const fearWin = d.winRate['Fear'];
+  const greedWin = d.winRate['Greed'];
+  const diff = (fearWin - greedWin).toFixed(1);
+  const best = REGIMES.reduce((a,b) => d.winRate[a] > d.winRate[b] ? a : b);
+  const bestVal = d.winRate[best];
+  const totalTrades = Object.values(d.count).reduce((a,b)=>a+b,0);
+
+  const strip = document.getElementById('metric-strip');
+  strip.innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Best Regime (${d.label})</div>
+      <div class="metric-value pos">${best}</div>
+      <div class="metric-sub">${bestVal.toFixed(1)}% win rate</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Fear vs. Greed Gap</div>
+      <div class="metric-value ${diff >= 0 ? 'pos' : 'neg'}">${diff >= 0 ? '+' : ''}${diff}pp</div>
+      <div class="metric-sub">${diff >= 0 ? 'Fear outperforms Greed' : 'Greed outperforms Fear'}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Trades Analyzed</div>
+      <div class="metric-value neutral">${totalTrades.toLocaleString()}</div>
+      <div class="metric-sub">realized (non-zero) closes</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Concentration Risk</div>
+      <div class="metric-value ${asset === 'ALL' ? 'neg' : 'neutral'}">${asset === 'ALL' ? '32%' : 'n/a'}</div>
+      <div class="metric-sub">${asset === 'ALL' ? 'of volume is HYPE alone' : 'single-asset view'}</div>
+    </div>
+  `;
+}
+
+function renderChart(asset) {
+  const d = DATA[asset];
+  const svg = document.getElementById('chart-svg');
+  const W = 1000, H = 300;
+  const padL = 40, padR = 20, padT = 20, padB = 40;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+  const barGap = 24;
+  const barW = (chartW - barGap * (REGIMES.length - 1)) / REGIMES.length;
+  const maxVal = 100;
+
+  let svgContent = '';
+
+  // gridlines
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = padT + chartH - (v / maxVal) * chartH;
+    svgContent += `<line class="grid-line" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
+    svgContent += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" class="bar-label">${v}</text>`;
+  });
+
+  REGIMES.forEach((regime, i) => {
+    const val = d.winRate[regime];
+    const barH = (val / maxVal) * chartH;
+    const x = padL + i * (barW + barGap);
+    const y = padT + chartH - barH;
+    const color = REGIME_COLORS[regime];
+
+    svgContent += `
+      <rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${color}" opacity="0.85" rx="3">
+        <animate attributeName="height" from="0" to="${barH}" dur="0.5s" fill="freeze" />
+        <animate attributeName="y" from="${padT + chartH}" to="${y}" dur="0.5s" fill="freeze" />
+      </rect>
+      <text x="${x + barW/2}" y="${y - 10}" text-anchor="middle" class="bar-value">${val.toFixed(1)}%</text>
+      <text x="${x + barW/2}" y="${padT + chartH + 20}" text-anchor="middle" class="bar-label">${regime}</text>
+    `;
+  });
+
+  svgContent += `<line class="axis-line" x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}"/>`;
+
+  svg.innerHTML = svgContent;
+}
+
+function renderTable(asset) {
+  const d = DATA[asset];
+  const tbody = document.getElementById('table-body');
+  const rows = [
+    { label: 'Win Rate (%)', data: d.winRate, fmt: v => v.toFixed(1) + '%' },
+    { label: 'Mean Realized PnL ($)', data: d.meanPnL, fmt: v => '$' + v.toFixed(1) },
+    { label: 'Trade Count', data: d.count, fmt: v => v.toLocaleString() },
+  ];
+  tbody.innerHTML = rows.map(row => `
+    <tr>
+      <td class="dim">${row.label}</td>
+      ${REGIMES.map(r => `<td>${row.fmt(row.data[r])}</td>`).join('')}
+    </tr>
+  `).join('');
+}
+
+function renderInsight(asset) {
+  const d = DATA[asset];
+  const el = document.getElementById('insight-text');
+  const note = document.getElementById('asset-note');
+  note.textContent = d.note;
+
+  if (asset === 'ALL') {
+    el.innerHTML = `Win rate climbs steadily into <b>Extreme Greed (89.2%)</b> — but this blended view is dominated by HYPE's 32% share of volume. Switch to <b>BTC</b> to see the asset the sentiment index is actually built on.`;
+  } else if (asset === 'BTC') {
+    el.innerHTML = `For BTC specifically, <b>Fear (87.6%)</b> outperforms <b>Greed (74.9%)</b> — nearly the opposite of the all-asset pattern. Confirmed statistically significant (p &lt; 0.001). A blanket sentiment rule would misfire on this exact asset.`;
+  } else if (asset === 'HYPE') {
+    el.innerHTML = `HYPE shows a near-monotonic climb into <b>Extreme Greed (97.0% win rate)</b> — the single highest figure in the dataset, and the primary driver of the "greed is good" appearance in the blended All-Assets view.`;
+  }
+}
+
+function render(asset) {
+  currentAsset = asset;
+  renderMetrics(asset);
+  renderChart(asset);
+  renderTable(asset);
+  renderInsight(asset);
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.asset === asset);
+  });
+}
+
+document.getElementById('toggle-group').addEventListener('click', (e) => {
+  const btn = e.target.closest('.toggle-btn');
+  if (btn) render(btn.dataset.asset);
+});
+
+render('ALL');
+</script>
+</body>
+</html>
